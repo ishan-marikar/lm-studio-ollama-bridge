@@ -17,6 +17,7 @@ var (
 	manifestDir  string
 	blobDir      string
 	destinations string
+	exclude      string
 )
 
 func displayWelcomeMessage() {
@@ -65,6 +66,11 @@ func main() {
     			cfg.Destinations = strings.Split(destinations, ",")
 			}
 
+			if exclude != "" {
+				cfg.Exclude = strings.Split(exclude, ",")
+			}
+			excluded := manifest.NewExcludeSet(cfg.Exclude)
+
 			log.Infof("Running on %s", runtime.GOOS)
 			log.WithFields(logrus.Fields{
 				"manifest_dir": cfg.ManifestDir,
@@ -86,6 +92,11 @@ func main() {
 			allProcessed := true
 			for _, filePath := range manifestFiles {
 				log.WithField("manifest_path", filePath).Debug("Found manifest file")
+				if excluded.Matches(filePath) {
+					// Not linked; any link made before is removed by the prune below.
+					log.WithField("model", manifest.OllamaModelName(filePath)).Info("Excluded by configuration; not linking")
+					continue
+				}
 				links, err := manifest.ProcessManifest(filePath, cfg.BlobDir, cfg.Destinations, log)
 				if err != nil {
 					log.WithError(err).WithField("manifest_path", filePath).Error("Failed to process manifest")
@@ -117,6 +128,7 @@ func main() {
 	rootCmd.PersistentFlags().StringVar(&manifestDir, "manifest_dir", "", "Directory containing manifest files")
 	rootCmd.PersistentFlags().StringVar(&blobDir, "blob_dir", "", "Directory containing blob files")
 	rootCmd.PersistentFlags().StringVar(&destinations, "destinations", "", "Comma-separated list of destinations")
+	rootCmd.PersistentFlags().StringVar(&exclude, "exclude", "", "Comma-separated models not to link, named as `ollama list` shows them")
 
 	if err := rootCmd.Execute(); err != nil {
 		fmt.Println(err)
