@@ -72,6 +72,23 @@ By default, `lm-studio-ollama-bridge` uses the following directory structure:
 
 If your environment differs from these defaults, you can modify the corresponding paths in the source code (inside the `main` function) to suit your setup.
 
+### Excluding models
+
+Some models can't be loaded by the tools you link them to. For example, Ollama stores some
+library models in its own GGUF variant, which llama.cpp-based tools such as LM Studio reject.
+List them under `exclude` in the config file, or pass `--exclude` with a comma-separated list,
+naming each model as `ollama list` shows it:
+
+```yaml
+exclude:
+  - gemma4:26b-a4b-it-q8_0
+  - hf.co/lordx64/Qwable-v1-GGUF:Q8_0
+```
+
+Matching ignores case, and a name without a tag means `:latest`. Excluded models aren't linked,
+and links made for them earlier are removed. List every name a model has (for example both
+`gemma4:e4b` and `gemma4:latest`), or the file stays linked under the other name.
+
 ---
 
 ## Usage
@@ -92,7 +109,10 @@ The tool will:
    <model-name>-<model-type>-<file-type>.<model-format>
    ```
 
-4. **Log:** Output detailed logs about the processing of each manifest, including any errors.
+4. **Prune:** Remove links it made earlier that no current manifest accounts for (symlinks into the
+   Ollama blob directory, e.g. for a deleted tag whose blob another tag still uses). Links to other
+   places and regular files are never touched, and nothing is pruned if any manifest failed to process.
+5. **Log:** Output detailed logs about the processing of each manifest, including any errors.
 
 After running, your LM Studio models directory will be updated with the latest symbolic links, ensuring that external applications have immediate access to your models.
 

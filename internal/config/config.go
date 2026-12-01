@@ -14,6 +14,9 @@ type Config struct {
 	ManifestDir  string   `mapstructure:"manifest_dir"`
 	BlobDir      string   `mapstructure:"blob_dir"`
 	Destinations []string `mapstructure:"destinations"`
+	// Exclude lists models not to link, named as `ollama list` shows them
+	// (e.g. "gemma4:26b-a4b-it-q8_0"): models other tools can't load.
+	Exclude []string `mapstructure:"exclude"`
 }
 
 func LoadConfig() (*Config, error) {
